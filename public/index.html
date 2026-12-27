@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Пульс · отчёты агентов</title>
+    <link rel="icon" href="/pulse.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div id="pulse-workspace" lang="ru" aria-label="Пульс. Отчёты агентов">
+      <div class="pw-window">
+        <header class="pw-bar">
+          <div class="pw-logo">
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="0" y="0" width="32" height="32" rx="10" fill="var(--brand-bg)" />
+              <path
+                d="M5.2 17.1h4.2l3.7-9.2 5.2 16.2 3.3-10.2 1.8 3.2h3.4"
+                stroke="var(--brand-fg)"
+                fill="none"
+                stroke-width="2.25"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            Пульс
+          </div>
+          <nav class="pw-switch" aria-label="Режим просмотра">
+            <button type="button" data-do="view" data-to="grid" aria-pressed="false"></button>
+            <button type="button" data-do="view" data-to="detail" aria-pressed="true"></button>
+          </nav>
+          <div class="pw-inbox"></div>
+        </header>
+        <section class="pw-tools" aria-label="Подключение и история">
+          <span class="pw-connection" role="status">Подключение…</span>
+          <div class="pw-timebar" hidden>
+            <button type="button" data-do="prev" aria-label="Предыдущая запись"></button>
+            <time class="pw-clock"></time>
+            <button type="button" data-do="next" aria-label="Следующая запись"></button>
+            <div class="pw-rail">
+              <input type="range" min="0" max="0" value="0" step="1" aria-label="Момент в истории" />
+            </div>
+            <button type="button" class="pw-end" data-do="end">К свежим отчётам</button>
+          </div>
+          <div class="pw-access"></div>
+        </section>
+        <div class="pw-return" hidden></div>
+        <main class="pw-body"><div class="pw-empty">Открываю журнал…</div></main>
+        <div class="pw-say" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <noscript>Для просмотра нужен JavaScript.</noscript>
+  </body>
+</html>

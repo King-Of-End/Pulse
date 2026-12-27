@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Пульс · запись журнала · проект 0.2",
+  "description": "Корень проверяет одну сохранённую запись. Для входа агента используйте #/$defs/open, #/$defs/report и #/$defs/close. Служебные поля добавляет приёмник. Никаких внешних источников событий.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "sessionId", "seq", "receivedAt", "source", "event"],
+  "properties": {
+    "v": { "const": 1 },
+    "sessionId": { "$ref": "#/$defs/id" },
+    "seq": { "$ref": "#/$defs/positive" },
+    "receivedAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "source": { "const": "agent" },
+    "event": {
+      "oneOf": [
+        { "$ref": "#/$defs/openEvent" },
+        { "$ref": "#/$defs/report" },
+        { "$ref": "#/$defs/closeEvent" }
+      ]
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$" },
+    "label": { "type": "string", "minLength": 1, "maxLength": 140, "pattern": "\\S" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 1200, "pattern": "\\S" },
+    "positive": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "maxItems": 100, "uniqueItems": true },
+    "open": {
+      "title": "pulse_open",
+      "type": "object", "additionalProperties": false, "required": ["title"],
+      "properties": {
+        "title": { "$ref": "#/$defs/label" },
+        "goal": { "$ref": "#/$defs/text" },
+        "agentLabel": { "$ref": "#/$defs/label", "description": "Необязательная подпись для показа. Не определяет поведение протокола." }
+      }
+    },
+    "close": {
+      "title": "pulse_close",
+      "type": "object", "additionalProperties": false, "required": ["reason"],
+      "properties": {
+        "reason": { "enum": ["user_request", "scope_ended"] }
+      }
+    },
+    "openEvent": {
+      "type": "object", "additionalProperties": false, "required": ["type", "data"],
+      "properties": { "type": { "const": "session.opened" }, "data": { "$ref": "#/$defs/open" } }
+    },
+    "closeEvent": {
+      "type": "object", "additionalProperties": false, "required": ["type", "data"],
+      "properties": { "type": { "const": "session.closed" }, "data": { "$ref": "#/$defs/close" } }
+    },
+    "report": {
+      "title": "pulse_report",
+      "description": "Только содержимое явного сообщения агента. Сессия определяется контекстом вызова. Список поддерживаемых видов сообщений в этом проекте собран из схем модулей.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$", "maxLength": 80 },
+        "taskId": { "$ref": "#/$defs/id" },
+        "data": { "type": "object" }
+      },
+      "oneOf": [
+        { "$ref": "#/$defs/note.added" },
+        { "$ref": "#/$defs/task.updated" },
+        { "$ref": "#/$defs/plan.revised" },
+        { "$ref": "#/$defs/architecture.snapshot" },
+        { "$ref": "#/$defs/check.reported" },
+        { "$ref": "#/$defs/artifact.shared" },
+        { "$ref": "#/$defs/media.stream" }
+      ]
+    },
+    "note.added": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "note.added" },
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["text"],
+          "properties": {
+            "text": { "$ref": "#/$defs/text" },
+            "kind": { "enum": ["update", "decision", "summary"] }
+          }
+        }
+      }
+    },
+    "progress": {
+      "type": "object", "additionalProperties": false, "required": ["completed", "unit"],
+      "properties": {
+        "completed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "total": { "$ref": "#/$defs/positive" },
+        "unit": { "$ref": "#/$defs/label" }
+      }
+    },
+    "task.updated": {
+      "type": "object", "required": ["taskId"],
+      "properties": {
+        "type": { "const": "task.updated" }, "taskId": { "$ref": "#/$defs/id" },
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["status", "summary"],
+          "properties": {
+            "title": { "$ref": "#/$defs/label" },
+            "status": { "enum": ["queued", "running", "waiting", "blocked", "failed", "done", "cancelled"] },
+            "summary": { "$ref": "#/$defs/text" },
+            "next": { "$ref": "#/$defs/text" },
+            "nextReport": { "$ref": "#/$defs/text", "description": "Условие или ожидаемое время следующего сообщения со слов агента. Поле только для показа." },
+            "progress": { "$ref": "#/$defs/progress" },
+            "attempt": { "$ref": "#/$defs/positive" },
+            "waitingFor": { "enum": ["user", "tool", "dependency", "external"] }
+          },
+          "if": { "properties": { "status": { "enum": ["waiting", "blocked"] } } },
+          "then": {
+            "properties": { "next": true, "waitingFor": true },
+            "required": ["next", "waitingFor"]
+          },
+          "else": { "properties": { "waitingFor": false } }
+        }
+      }
+    },
+    "plan.revised": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "plan.revised" }, "taskId": false,
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["reason", "tasks"],
+          "properties": {
+            "reason": { "$ref": "#/$defs/text" },
+            "tasks": {
+              "type": "array", "minItems": 1, "maxItems": 100,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["id", "title"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/id" }, "title": { "$ref": "#/$defs/label" },
+                  "dependsOn": { "$ref": "#/$defs/ids" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "architecture.snapshot": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "architecture.snapshot" },
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["description"],
+          "dependentRequired": { "nodes": ["edges"], "edges": ["nodes"] },
+          "properties": {
+            "description": { "$ref": "#/$defs/text" }, "reason": { "$ref": "#/$defs/text" },
+            "nodes": {
+              "type": "array", "minItems": 1, "maxItems": 100,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["id", "label", "stage"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/id" }, "label": { "$ref": "#/$defs/label" },
+                  "stage": { "enum": ["proposed", "implemented"] }
+                }
+              }
+            },
+            "edges": {
+              "type": "array", "maxItems": 250,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["from", "to"],
+                "properties": {
+                  "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "label": { "$ref": "#/$defs/label" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "check.reported": {
+      "type": "object", "required": ["taskId"],
+      "properties": {
+        "type": { "const": "check.reported" }, "taskId": { "$ref": "#/$defs/id" },
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["name", "outcome", "summary"],
+          "properties": {
+            "name": { "$ref": "#/$defs/label" }, "attempt": { "$ref": "#/$defs/positive" },
+            "outcome": { "enum": ["passed", "failed", "inconclusive"] },
+            "summary": { "$ref": "#/$defs/text" }
+          }
+        }
+      }
+    },
+    "artifact.shared": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "artifact.shared" },
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["name", "artifactId"],
+          "properties": {
+            "name": { "$ref": "#/$defs/label" }, "artifactId": { "$ref": "#/$defs/id" },
+            "kind": { "enum": ["file", "report", "diff", "image"] }
+          }
+        }
+      }
+    },
+    "media.stream": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "media.stream" },
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["streamId", "state"],
+          "properties": {
+            "streamId": { "$ref": "#/$defs/id" },
+            "state": { "enum": ["available", "ended"] }
+          }
+        }
+      }
+    }
+  }
+}

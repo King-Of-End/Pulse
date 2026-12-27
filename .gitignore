@@ -1,0 +1,16 @@
+node_modules/
+var/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.key
+.env
+.env.*
+*.log
+*.zip
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+Thumbs.db

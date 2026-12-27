@@ -1,0 +1,25 @@
+{
+  "name": "pulse-local",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Пульс · локальный журнал явных отчётов агента",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "open": "node pulse.mjs view",
+    "test": "node --test test/*.test.mjs",
+    "test:ui": "node test/browser.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "prettier": "3.8.3"
+  }
+}
